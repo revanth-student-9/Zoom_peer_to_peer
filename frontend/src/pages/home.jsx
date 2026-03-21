@@ -13,20 +13,21 @@ function HomeComponent() {
     const [meetingCode, setMeetingCode] = useState("");
 
 
-    const {addToUserHistory} = useContext(AuthContext);
+    const { addToUserHistory, userData, handleLogout } = useContext(AuthContext);
     let handleJoinVideoCall = async () => {
         await addToUserHistory(meetingCode)
         navigate(`/${meetingCode}`)
     }
 
     return (
-        <>
+        <div className='ultraDarkTheme'>
+            <div className='meshBackground'></div>
 
-            <div className="navBar">
-
+            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '20px' }}>
                 <div style={{ display: "flex", alignItems: "center" }}>
-
-                    <h2>Apna Video Call</h2>
+                    <div className='logo' onClick={() => navigate('/')} style={{ cursor: 'pointer', fontFamily: "'Rajdhani', sans-serif", fontSize: "28px", fontWeight: 700, textTransform: "uppercase" }}>
+                        Peer<span style={{ color: "#ff007f", textShadow: "0 0 12px #ff007f, 0 0 25px rgba(255, 0, 127, 0.5)" }}>Stream</span>
+                    </div>
                 </div>
 
                 <div style={{ display: "flex", alignItems: "center" }}>
@@ -34,15 +35,27 @@ function HomeComponent() {
                         () => {
                             navigate("/history")
                         }
-                    }>
+                    } style={{ color: "rgba(255,255,255,0.7)" }}>
                         <RestoreIcon />
                     </IconButton>
                     <p>History</p>
 
-                    <Button onClick={() => {
-                        localStorage.removeItem("token")
-                        navigate("/auth")
-                    }}>
+                    {userData && (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginRight: '15px' }}>
+                            <img 
+                                src={userData.photoURL || "/default-avatar.png"} 
+                                alt="Profile" 
+                                style={{ width: '40px', height: '40px', borderRadius: '50%', border: '2px solid #ff007f' }} 
+                            />
+                            <p style={{ fontWeight: 600 }}>{userData.name}</p>
+                        </div>
+                    )}
+
+                    <Button onClick={() => navigate('/webrtc')} style={{ marginRight: '10px' }}>
+                        Dashboard
+                    </Button>
+
+                    <Button onClick={handleLogout}>
                         Logout
                     </Button>
                 </div>
@@ -68,7 +81,7 @@ function HomeComponent() {
                     <img srcSet='/logo3.png' alt="" />
                 </div>
             </div>
-        </>
+        </div>
     )
 }
 

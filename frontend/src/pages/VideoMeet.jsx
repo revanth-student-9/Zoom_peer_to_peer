@@ -54,6 +54,8 @@ export default function VideoMeetComponent() {
 
     let [username, setUsername] = useState("");
 
+    let [error, setError] = useState("");
+
     const videoRef = useRef([])
 
     let [videos, setVideos] = useState([])
@@ -65,10 +67,8 @@ export default function VideoMeetComponent() {
     // }
 
     useEffect(() => {
-        console.log("HELLO")
         getPermissions();
-
-    })
+    }, []);
 
     let getDislayMedia = () => {
         if (screen) {
@@ -83,41 +83,25 @@ export default function VideoMeetComponent() {
 
     const getPermissions = async () => {
         try {
-            const videoPermission = await navigator.mediaDevices.getUserMedia({ video: true });
-            if (videoPermission) {
+            const userMediaStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+            if (userMediaStream) {
                 setVideoAvailable(true);
-                console.log('Video permission granted');
-            } else {
-                setVideoAvailable(false);
-                console.log('Video permission denied');
-            }
-
-            const audioPermission = await navigator.mediaDevices.getUserMedia({ audio: true });
-            if (audioPermission) {
                 setAudioAvailable(true);
-                console.log('Audio permission granted');
-            } else {
-                setAudioAvailable(false);
-                console.log('Audio permission denied');
-            }
-
-            if (navigator.mediaDevices.getDisplayMedia) {
-                setScreenAvailable(true);
-            } else {
-                setScreenAvailable(false);
-            }
-
-            if (videoAvailable || audioAvailable) {
-                const userMediaStream = await navigator.mediaDevices.getUserMedia({ video: videoAvailable, audio: audioAvailable });
-                if (userMediaStream) {
-                    window.localStream = userMediaStream;
-                    if (localVideoref.current) {
-                        localVideoref.current.srcObject = userMediaStream;
-                    }
+                window.localStream = userMediaStream;
+                if (localVideoref.current) {
+                    localVideoref.current.srcObject = userMediaStream;
                 }
             }
         } catch (error) {
             console.log(error);
+            setVideoAvailable(false);
+            setAudioAvailable(false);
+        }
+        
+        if (navigator.mediaDevices.getDisplayMedia) {
+            setScreenAvailable(true);
+        } else {
+            setScreenAvailable(false);
         }
     };
 
@@ -134,7 +118,9 @@ export default function VideoMeetComponent() {
         setVideo(videoAvailable);
         setAudio(audioAvailable);
         connectToSocketServer();
-
+        if (window.localStream && localVideoref.current) {
+            localVideoref.current.srcObject = window.localStream;
+        }
     }
 
 
@@ -193,8 +179,10 @@ export default function VideoMeetComponent() {
     let getUserMedia = () => {
         if ((video && videoAvailable) || (audio && audioAvailable)) {
             navigator.mediaDevices.getUserMedia({ video: video, audio: audio })
-                .then(getUserMediaSuccess)
-                .then((stream) => { })
+                .then((stream) => {
+                    window.localStream = stream;
+                    getUserMediaSuccess(stream);
+                })
                 .catch((e) => console.log(e))
         } else {
             try {
@@ -285,7 +273,11 @@ export default function VideoMeetComponent() {
             socketRef.current.on('chat-message', addMessage)
 
             socketRef.current.on('user-left', (id) => {
-                setVideos((videos) => videos.filter((video) => video.socketId !== id))
+                setVideos((videos) => {
+                    const updatedVideos = videos.filter((video) => video.socketId !== id);
+                    videoRef.current = updatedVideos;
+                    return updatedVideos;
+                })
             })
 
             socketRef.current.on('user-joined', (id, clients) => {
@@ -320,18 +312,17 @@ export default function VideoMeetComponent() {
                         } else {
                             // Create a new video
                             console.log("CREATING NEW");
-                            let newVideo = {
-                                socketId: socketListId,
-                                stream: event.stream,
-                                autoplay: true,
-                                playsinline: true
-                            };
-
-                            setVideos(videos => {
-                                const updatedVideos = [...videos, newVideo];
-                                videoRef.current = updatedVideos;
-                                return updatedVideos;
-                            });
+                        let newVideo = {
+                            socketId: socketListId,
+                            stream: event.stream,
+                            autoplay: true,
+                            playsinline: true
+                        };
+                        setVideos(videos => {
+                            const updatedVideos = [...videos, newVideo];
+                            videoRef.current = updatedVideos;
+                            return updatedVideos;
+                        });
                         }
                     };
 
@@ -383,13 +374,21 @@ export default function VideoMeetComponent() {
     }
 
     let handleVideo = () => {
-        setVideo(!video);
-        // getUserMedia();
-    }
+        const newVideoState = !video; // Calculate the state first
+        setVideo(newVideoState);
+        if (window.localStream) {
+            const videoTrack = window.localStream.getVideoTracks()[0];
+            if (videoTrack) videoTrack.enabled = newVideoState;
+        }
+    };
     let handleAudio = () => {
-        setAudio(!audio)
-        // getUserMedia();
-    }
+        const newAudioState = !audio; // Calculate the state first
+        setAudio(newAudioState);
+        if (window.localStream) {
+            const audioTrack = window.localStream.getAudioTracks()[0];
+            if (audioTrack) audioTrack.enabled = newAudioState;
+        }
+    };
 
     useEffect(() => {
         if (screen !== undefined) {
@@ -441,6 +440,10 @@ export default function VideoMeetComponent() {
 
     
     let connect = () => {
+        if (!username || username.trim() === "") {
+            setError("Please enter an username to join.");
+            return;
+        }
         setAskForUsername(false);
         getMedia();
     }
@@ -451,18 +454,27 @@ export default function VideoMeetComponent() {
 
             {askForUsername === true ?
 
-                <div>
-
-
-                    <h2>Enter into Lobby </h2>
-                    <TextField id="outlined-basic" label="Username" value={username} onChange={e => setUsername(e.target.value)} variant="outlined" />
-                    <Button variant="contained" onClick={connect}>Connect</Button>
-
-
-                    <div>
-                        <video ref={localVideoref} autoPlay muted></video>
+                <div className={styles.lobbyContainer}>
+                    <div className={styles.lobbyMesh}></div>
+                    <div className={styles.lobbyCard}>
+                        <h2>Enter <span>Lobby</span></h2>
+                        <div className={styles.lobbyVideoContainer}>
+                            <video ref={localVideoref} autoPlay muted></video>
+                        </div>
+                        <div className={styles.lobbyInputContainer}>
+                            <TextField 
+                                id="outlined-basic" 
+                                label="Username" 
+                                value={username} 
+                                onChange={e => {setUsername(e.target.value); setError("")}} 
+                                variant="outlined" 
+                                className={styles.lobbyInput}
+                                error={error !== ""}
+                                helperText={error}
+                            />
+                            <Button className={styles.lobbyButton} onClick={connect}>Connect</Button>
+                        </div>
                     </div>
-
                 </div> :
 
 
@@ -479,19 +491,26 @@ export default function VideoMeetComponent() {
 
                                     console.log(messages)
                                     return (
-                                        <div style={{ marginBottom: "20px" }} key={index}>
-                                            <p style={{ fontWeight: "bold" }}>{item.sender}</p>
-                                            <p>{item.data}</p>
+                                        <div className={styles.chatMessage} key={index}>
+                                            <p className={styles.sender}>{item.sender}</p>
+                                            <p className={styles.data}>{item.data}</p>
                                         </div>
                                     )
-                                }) : <p>No Messages Yet</p>}
+                                }) : <p style={{color: "rgba(255,255,255,0.5)"}}>No Messages Yet</p>}
 
 
                             </div>
 
                             <div className={styles.chattingArea}>
-                                <TextField value={message} onChange={(e) => setMessage(e.target.value)} id="outlined-basic" label="Enter Your chat" variant="outlined" />
-                                <Button variant='contained' onClick={sendMessage}>Send</Button>
+                                <TextField 
+                                    className={styles.chatInput}
+                                    value={message} 
+                                    onChange={(e) => setMessage(e.target.value)} 
+                                    id="outlined-basic" 
+                                    label="Enter Your chat" 
+                                    variant="outlined" 
+                                />
+                                <Button className={styles.chatSendButton} variant='contained' onClick={sendMessage}>Send</Button>
                             </div>
 
 
@@ -500,36 +519,46 @@ export default function VideoMeetComponent() {
 
 
                     <div className={styles.buttonContainers}>
-                        <IconButton onClick={handleVideo} style={{ color: "white" }}>
+                        <IconButton onClick={handleVideo} className={styles.coolButton}>
                             {(video === true) ? <VideocamIcon /> : <VideocamOffIcon />}
                         </IconButton>
-                        <IconButton onClick={handleEndCall} style={{ color: "red" }}>
-                            <CallEndIcon  />
+                        <IconButton onClick={handleEndCall} className={styles.coolButton} style={{ color: "#ff4d4d" }}>
+                            <CallEndIcon />
                         </IconButton>
-                        <IconButton onClick={handleAudio} style={{ color: "white" }}>
+                        <IconButton onClick={handleAudio} className={styles.coolButton}>
                             {audio === true ? <MicIcon /> : <MicOffIcon />}
                         </IconButton>
 
                         {screenAvailable === true ?
-                            <IconButton onClick={handleScreen} style={{ color: "white" }}>
+                            <IconButton onClick={handleScreen} className={styles.coolButton}>
                                 {screen === true ? <ScreenShareIcon /> : <StopScreenShareIcon />}
                             </IconButton> : <></>}
 
-                        <Badge badgeContent={newMessages} max={999} color='orange'>
-                            <IconButton onClick={() => setModal(!showModal)} style={{ color: "white" }}>
-                                <ChatIcon />                        </IconButton>
+                        <Badge badgeContent={newMessages} max={999} color='secondary'>
+                            <IconButton onClick={() => setModal(!showModal)} className={styles.coolButton}>
+                                <ChatIcon />
+                            </IconButton>
                         </Badge>
 
                     </div>
 
 
-                    <video className={styles.meetUserVideo} ref={localVideoref} autoPlay muted></video>
+                    <video 
+                        className={styles.meetUserVideo} 
+                        ref={(ref) => {
+                            localVideoref.current = ref;
+                            if (ref && window.localStream) {
+                                ref.srcObject = window.localStream;
+                            }
+                        }} 
+                        autoPlay 
+                        muted>
+                    </video>
 
-                    <div className={styles.conferenceView}>
+                    <div className={`${styles.conferenceView} ${showModal ? styles.withChat : ''}`}>
                         {videos.map((video) => (
-                            <div key={video.socketId}>
+                            <div key={video.socketId} className={styles.videoWrapper}>
                                 <video
-
                                     data-socket={video.socketId}
                                     ref={ref => {
                                         if (ref && video.stream) {
@@ -540,9 +569,7 @@ export default function VideoMeetComponent() {
                                 >
                                 </video>
                             </div>
-
                         ))}
-
                     </div>
 
                 </div>

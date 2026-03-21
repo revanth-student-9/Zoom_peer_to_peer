@@ -98,4 +98,14 @@ const addToHistory = async (req, res) => {
 }
 
 
-export { login, register, getUserHistory, addToHistory }
+const createMeeting = async (req, res) => {
+    try {
+        const meetingId = crypto.randomBytes(4).toString("hex").toUpperCase();
+        res.status(httpStatus.OK).json({ meetingId })
+    } catch (e) {
+        res.status(500).json({ message: `Something went wrong ${e}` })
+    }
+}
+
+
+export { login, register, getUserHistory, addToHistory, createMeeting }

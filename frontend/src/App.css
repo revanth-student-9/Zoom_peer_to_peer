@@ -63,34 +63,149 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding-inline: 20px;
-  text-align: center;
-
+  padding: 24px 48px;
+  position: relative;
+  z-index: 100;
+  color: #fff;
 }
+
+.navBar h2 {
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: #fff;
+  margin: 0;
+}
+
+.navBar h2::after {
+  content: "Stream";
+  color: #ff007f;
+  text-shadow: 0 0 12px #ff007f, 0 0 25px rgba(255, 0, 127, 0.5);
+}
+
+.navBar p {
+  font-family: 'Inter', sans-serif;
+  font-weight: 600;
+  margin-right: 20px;
+  color: rgba(255,255,255,0.7);
+}
+
+.navBar button {
+  background: rgba(255, 0, 128, 0.1) !important;
+  color: #ff007f !important;
+  border: 1px solid #ff007f !important;
+  font-family: 'Rajdhani', sans-serif !important;
+  font-weight: 700 !important;
+  letter-spacing: 1px !important;
+  padding: 6px 16px !important;
+  border-radius: 8px !important;
+  box-shadow: 0 0 10px rgba(255, 0, 128, 0.2) !important;
+  transition: all 0.3s ease !important;
+}
+
+.navBar button:hover {
+  background: #ff007f !important;
+  color: #fff !important;
+  box-shadow: 0 0 20px rgba(255, 0, 128, 0.6) !important;
+}
+
 .meetContainer {
   display: flex;
-  padding-inline: 20px;
-  height: 80vh;
-  gap: 10vw;
+  padding-inline: 48px;
+  height: calc(100vh - 100px);
+  gap: 5vw;
   justify-content: center;
+  position: relative;
+  z-index: 10;
+  color: #fff;
 }
-
-
 
 .leftPanel {
   height: 100%;
   display: flex;
   align-items: center;
+  flex: 1;
+  max-width: 600px;
+}
 
+.leftPanel h2 {
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 3.5rem;
+  line-height: 1.1;
+  margin-bottom: 30px;
+  text-shadow: 0 0 20px rgba(0, 255, 136, 0.3);
+}
+
+/* Material UI Overrides for Home Input */
+.leftPanel .MuiFormControl-root {
+  flex: 1;
+}
+
+.leftPanel .MuiInputBase-root {
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 12px;
+  color: #fff;
+}
+
+.leftPanel .MuiOutlinedInput-notchedOutline {
+  border-color: rgba(0, 255, 136, 0.3) !important;
+}
+
+.leftPanel .MuiInputBase-root:hover .MuiOutlinedInput-notchedOutline {
+  border-color: rgba(0, 255, 136, 0.6) !important;
+}
+
+.leftPanel .Mui-focused .MuiOutlinedInput-notchedOutline {
+  border-color: #00ff88 !important;
+  border-width: 2px !important;
+  box-shadow: 0 0 15px rgba(0, 255, 136, 0.2);
+}
+
+.leftPanel .MuiInputLabel-root {
+  color: rgba(255, 255, 255, 0.5) !important;
+  font-family: 'Inter', sans-serif;
+}
+
+.leftPanel .Mui-focused.MuiInputLabel-root {
+  color: #00ff88 !important;
+}
+
+.leftPanel button {
+  background: linear-gradient(135deg, #00ff88, #00cc6a) !important;
+  color: #050505 !important;
+  font-weight: 700 !important;
+  font-family: 'Inter', sans-serif !important;
+  border-radius: 12px !important;
+  padding: 0 30px !important;
+  box-shadow: 0 8px 25px rgba(0, 255, 136, 0.28) !important;
+}
+
+.leftPanel button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 35px rgba(0, 255, 136, 0.5) !important;
 }
 
 .rightPanel {
   display: flex;
   align-items: center;
+  flex: 1;
+  justify-content: flex-end;
 }
 
 .rightPanel > img {
-  width: 30vw;
+  width: 100%;
+  max-width: 500px;
   height: auto;
   border-radius: 20px;
+  /* Blend nicely with dark aesthetic */
+  mix-blend-mode: screen; 
+  filter: drop-shadow(0 0 30px rgba(0, 255, 136, 0.2)) drop-shadow(0 0 10px rgba(255, 0, 128, 0.2));
+  animation: floatUp 6s ease-in-out infinite alternate;
+}
+
+@keyframes floatUp {
+  0% { transform: translateY(0px); }
+  100% { transform: translateY(-20px); }
 }

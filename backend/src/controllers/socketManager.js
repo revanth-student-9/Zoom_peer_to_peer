@@ -21,6 +21,14 @@ export const connectToSocket = (server) => {
         console.log("SOMETHING CONNECTED")
 
         socket.on("join-call", (path) => {
+            // Check if room is full (Max 2 users)
+            const roomSize = connections[path] ? connections[path].length : 0;
+            if (roomSize >= 2) {
+                socket.emit("room-full");
+                return;
+            }
+
+            socket.join(path);
 
             if (connections[path] === undefined) {
                 connections[path] = []
@@ -29,21 +37,16 @@ export const connectToSocket = (server) => {
 
             timeOnline[socket.id] = new Date();
 
-            // connections[path].forEach(elem => {
-            //     io.to(elem)
-            // })
+            // Notify others in the room
+            socket.to(path).emit("user-joined", socket.id, connections[path]);
 
-            for (let a = 0; a < connections[path].length; a++) {
-                io.to(connections[path][a]).emit("user-joined", socket.id, connections[path])
-            }
-
+            // Optional: for current user to know their own joined status and history
             if (messages[path] !== undefined) {
                 for (let a = 0; a < messages[path].length; ++a) {
                     io.to(socket.id).emit("chat-message", messages[path][a]['data'],
                         messages[path][a]['sender'], messages[path][a]['socket-id-sender'])
                 }
             }
-
         })
 
         socket.on("signal", (toId, message) => {
@@ -72,9 +75,8 @@ export const connectToSocket = (server) => {
                 messages[matchingRoom].push({ 'sender': sender, "data": data, "socket-id-sender": socket.id })
                 console.log("message", matchingRoom, ":", sender, data)
 
-                connections[matchingRoom].forEach((elem) => {
-                    io.to(elem).emit("chat-message", data, sender, socket.id)
-                })
+                // Emit to the entire room using Socket.io's built-in room feature
+                io.to(matchingRoom).emit("chat-message", data, sender, socket.id)
             }
 
         })

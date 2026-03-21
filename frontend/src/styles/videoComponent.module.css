@@ -1,61 +1,343 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap');
+
 .meetVideoContainer {
     position: relative;
     height: 100vh;
-    background: #36454F;
+    background: #0D0D0D;
+    font-family: 'Inter', sans-serif;
+    color: #e0e0e0;
+    overflow: hidden;
 }
 
 .meetUserVideo {
     position: absolute;
-    bottom: 10vh;
+    bottom: 20px;
+    right: 32vw; 
     height: 20vh;
     width: auto;
-    left: 0;
-    border-radius: 20px;
+    left: 20px;
+    border-radius: 12px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+    z-index: 10;
 }
 
 .buttonContainers {
     position: absolute;
-    width: 100vw;
-    bottom: 0;
-    text-align: center;
+    width: 100%;
+    bottom: 30px;
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+    z-index: 20;
+}
+
+.coolButton {
+    background: rgba(255, 255, 255, 0.1) !important;
+    backdrop-filter: blur(10px);
+    border-radius: 50%;
+    padding: 12px !important;
+    transition: all 0.3s ease !important;
+    color: white !important;
+}
+
+.coolButton:hover {
+    background: rgba(255, 255, 255, 0.2) !important;
+    box-shadow: 0 0 15px rgba(255, 255, 255, 0.3) !important;
+    transform: translateY(-2px) !important;
 }
 
 .buttonContainers svg {
-    font-size: 3rem;
+    font-size: 2rem;
 }
 
 .conferenceView { 
-
     display: flex;
-    
-    padding: 10px;
-    gap: 10px;
+    flex-wrap: wrap;
+    align-content: center;
+    justify-content: center;
+    width: 100%;
+    height: calc(100vh - 100px);
+    padding: 20px;
+    gap: 20px;
+    box-sizing: border-box;
+}
+
+.conferenceView.withChat {
+    width: 70vw; 
 }
 
 .conferenceView  video {
-    width: 40vw;
-    height: 20vh;
-    min-width: 30vw;
-    border-radius: 10px;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 12px;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.6);
+}
+
+.videoWrapper {
+    flex: 1 1 400px;
+    max-width: 600px;
+    height: 400px;
+    border-radius: 12px;
+    overflow: hidden;
+    position: relative;
+    background: #1a1a1a;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.6);
 }
 
 .chatRoom {
     position: absolute;
-    height: 90vh;
+    height: 100vh;
     right: 0;
-    background: white;
-    border-radius: 10px;
+    top: 0;
+    background: rgba(20, 20, 20, 0.95);
+    backdrop-filter: blur(10px);
+    border-left: 1px solid rgba(255, 255, 255, 0.1);
     width: 30vw;
-    padding-inline: 20px;
+    padding: 20px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    z-index: 15;
+    box-shadow: -4px 0 20px rgba(0, 0, 0, 0.5);
 }
 
 .chatContainer {
-    position: relative;
+    display: flex;
+    flex-direction: column;
     height: 100%;
+    width: 100%;
 }
 
+.chatContainer h1 {
+    font-size: 1.5rem;
+    font-weight: 600;
+    margin-bottom: 20px;
+    color: #fff;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    padding-bottom: 10px;
+}
+
+.chattingDisplay {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    padding-right: 10px;
+    margin-bottom: 20px;
+}
+
+.chattingDisplay::-webkit-scrollbar {
+    width: 6px;
+}
+
+.chattingDisplay::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 10px;
+}
+
+.chatMessage {
+    background: rgba(255, 255, 255, 0.05);
+    padding: 12px 16px;
+    border-radius: 12px;
+    border-left: 3px solid #00ff88;
+}
+
+.chatMessage p.sender {
+    font-weight: 600;
+    color: #00ff88;
+    margin: 0 0 5px 0;
+    font-size: 0.9rem;
+}
+
+.chatMessage p.data {
+    margin: 0;
+    color: #e0e0e0;
+    font-size: 0.95rem;
+    line-height: 1.4;
+}
 
 .chattingArea {
+    display: flex;
+    gap: 12px;
+    width: 100%;
+    position: relative;
+    padding-bottom: 20px;
+    align-items: stretch;
+}
+
+.chattingArea > div {
+    flex: 1;
+}
+
+/* Material UI chat textfield override */
+.chatInput .MuiOutlinedInput-root {
+    color: #ffffff;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.05);
+    backdrop-filter: blur(10px);
+    transition: all 0.3s ease;
+    height: 100%;
+}
+.chatInput .MuiOutlinedInput-notchedOutline {
+    border-color: rgba(255, 255, 255, 0.1);
+}
+.chatInput .MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline {
+    border-color: rgba(0, 255, 136, 0.5);
+}
+.chatInput .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline {
+    border-color: #00ff88;
+    box-shadow: 0 0 10px rgba(0, 255, 136, 0.2);
+}
+.chatInput .MuiInputLabel-root {
+    color: rgba(255, 255, 255, 0.5);
+}
+.chatInput .MuiInputLabel-root.Mui-focused {
+    color: #00ff88;
+}
+
+.chatSendButton {
+    background: #00ff88 !important;
+    color: #0D0D0D !important;
+    font-weight: 600 !important;
+    border-radius: 12px !important;
+    white-space: nowrap !important;
+    transition: all 0.3s ease !important;
+    padding: 0 24px !important;
+    box-shadow: 0 4px 15px rgba(0, 255, 136, 0.1) !important;
+    height: 56px !important; /* Matches standard MUI TextField height */
+}
+
+.chatSendButton:hover {
+    background: #00cc6a !important;
+    box-shadow: 0 0 15px rgba(0, 255, 136, 0.4) !important;
+    transform: translateY(-2px) !important;
+}
+
+/* Lobby Styles */
+.lobbyContainer {
+    position: relative;
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: #050505;
+    font-family: 'Inter', sans-serif;
+    color: #fff;
+    overflow: hidden;
+}
+
+.lobbyMesh {
     position: absolute;
-    bottom: 0;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: 
+        radial-gradient(circle at 50% 50%, rgba(0, 255, 136, 0.15), transparent 50%),
+        radial-gradient(circle at 80% 20%, rgba(0, 77, 44, 0.2), transparent 40%),
+        radial-gradient(circle at 20% 80%, rgba(0, 255, 136, 0.1), transparent 50%);
+    z-index: 1;
+    pointer-events: none;
+    animation: meshFlow 15s infinite linear;
+}
+
+@keyframes meshFlow {
+    0% { transform: rotate(0deg) scale(1); }
+    33% { transform: rotate(120deg) scale(1.2); }
+    66% { transform: rotate(240deg) scale(0.9); }
+    100% { transform: rotate(360deg) scale(1); }
+}
+
+.lobbyCard {
+    position: relative;
+    z-index: 10;
+    background: rgba(255, 255, 255, 0.03);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 24px;
+    padding: 40px;
+    width: 100%;
+    max-width: 500px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+}
+
+.lobbyCard h2 {
+    font-size: 2rem;
+    margin-bottom: 24px;
+    font-weight: 600;
+}
+
+.lobbyCard h2 span {
+    color: #00ff88;
+}
+
+.lobbyVideoContainer {
+    width: 100%;
+    border-radius: 16px;
+    overflow: hidden;
+    margin-bottom: 24px;
+    box-shadow: 0 0 20px rgba(0, 255, 136, 0.15);
+    border: 1px solid rgba(0, 255, 136, 0.3);
+    background: #000;
+}
+
+.lobbyVideoContainer video {
+    width: 100%;
+    height: auto;
+    display: block;
+    transform: scaleX(-1);
+}
+
+.lobbyInputContainer {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: 100%;
+}
+
+.lobbyButton {
+    background: #00ff88 !important;
+    color: #050505 !important;
+    font-weight: 700 !important;
+    padding: 14px 24px !important;
+    border-radius: 12px !important;
+    text-transform: none !important;
+    font-size: 1.1rem !important;
+    box-shadow: 0 8px 25px rgba(0, 255, 136, 0.2) !important;
+    transition: all 0.3s ease !important;
+}
+
+.lobbyButton:hover {
+    background: #00cc6a !important;
+    transform: translateY(-2px) !important;
+    box-shadow: 0 12px 35px rgba(0, 255, 136, 0.4) !important;
+}
+
+/* Material UI textfield override for lobby */
+.lobbyInput .MuiOutlinedInput-root {
+    color: white;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.05);
+}
+.lobbyInput .MuiOutlinedInput-notchedOutline {
+    border-color: rgba(255, 255, 255, 0.1);
+}
+.lobbyInput .MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline {
+    border-color: rgba(0, 255, 136, 0.5);
+}
+.lobbyInput .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline {
+    border-color: #00ff88;
+}
+.lobbyInput .MuiInputLabel-root {
+    color: rgba(255, 255, 255, 0.4);
+}
+.lobbyInput .MuiInputLabel-root.Mui-focused {
+    color: #00ff88;
 }

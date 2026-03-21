@@ -1,0 +1,5 @@
+git add .
+git commit -m "PeerStream: Next-Gen WebRTC Video Conferencing"
+git branch -M main
+git remote add origin [YOUR_REPO_LINK]
+git push -u origin main
