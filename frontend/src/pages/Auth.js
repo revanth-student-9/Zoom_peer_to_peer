@@ -238,7 +238,7 @@ export default function Authentication() {
                                 className={styles.googleBtn} 
                                 onClick={handleGoogleLogin}
                             >
-                                <img src="/google_icon.png" alt="Google" />
+                                <img src="/google_icon.svg" alt="Google" />
                                 Sign in with Google
                             </button>
                         </form>

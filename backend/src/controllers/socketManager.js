@@ -37,8 +37,11 @@ export const connectToSocket = (server) => {
 
             timeOnline[socket.id] = new Date();
 
-            // Notify others in the room
-            socket.to(path).emit("user-joined", socket.id, connections[path]);
+            // Notify everyone in the room (including signaling the Owner to start Connection)
+            // When the second user joins, both users get this event.
+            io.to(path).emit("user-joined", socket.id, connections[path]);
+
+            console.log(`User ${socket.id} joined room ${path}. Total users: ${connections[path].length}`);
 
             // Optional: for current user to know their own joined status and history
             if (messages[path] !== undefined) {

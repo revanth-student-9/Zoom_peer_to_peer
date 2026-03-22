@@ -2,23 +2,18 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import server from '../environment';
+import withAuth from '../utils/withAuth';
 
-export default function CreateMeeting() {
+function CreateMeeting() {
   const navigate = useNavigate();
   const [meetingId, setMeetingId] = useState('');
   const [copied, setCopied] = useState(false);
 
   const generateMeetingId = async () => {
-    try {
-      const response = await axios.get(`${server}/api/v1/users/create_meeting`);
-      setMeetingId(response.data.meetingId);
-      setCopied(false);
-    } catch (error) {
-      console.error("Error generating meeting ID:", error);
-      // Fallback to frontend generation if backend fails
-      const id = Math.random().toString(36).substring(2, 10).toUpperCase();
-      setMeetingId(id);
-    }
+    // Generate a random 8-character ID locally
+    const id = Math.random().toString(36).substring(2, 10).toUpperCase();
+    setMeetingId(id);
+    setCopied(false);
   };
 
   const copyToClipboard = () => {
@@ -140,3 +135,5 @@ export default function CreateMeeting() {
     </div>
   );
 }
+
+export default withAuth(CreateMeeting);

@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import withAuth from '../utils/withAuth';
 
-export default function JoinMeeting() {
+function JoinMeeting() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [meetingId, setMeetingId] = useState('');
@@ -84,3 +85,5 @@ export default function JoinMeeting() {
     </div>
   );
 }
+
+export default withAuth(JoinMeeting);

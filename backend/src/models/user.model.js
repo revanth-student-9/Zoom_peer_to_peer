@@ -1,14 +1,10 @@
-import mongoose, { Schema } from "mongoose";
+import admin from "../firebaseAdmin.js";
 
-const userScheme = new Schema(
-    {
-        name: { type: String, required: true },
-        username: { type: String, required: true, unique: true },
-        password: { type: String, required: true },
-        token: { type: String }
-    }
-)
+const db = admin.firestore();
 
-const User = mongoose.model("User", userScheme);
+const User = {
+    doc: (uid) => db.collection("users").doc(uid),
+    collection: () => db.collection("users")
+};
 
 export { User };

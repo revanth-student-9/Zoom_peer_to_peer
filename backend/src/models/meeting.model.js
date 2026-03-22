@@ -1,14 +1,10 @@
-import mongoose, { Schema } from "mongoose";
+import admin from "../firebaseAdmin.js";
 
+const db = admin.firestore();
 
-const meetingSchema = new Schema(
-    {
-        user_id: { type: String },
-        meetingCode: { type: String, required: true },
-        date: { type: Date, default: Date.now, required: true }
-    }
-)
-
-const Meeting = mongoose.model("Meeting", meetingSchema);
+const Meeting = {
+    doc: (id) => db.collection("meetings").doc(id),
+    collection: () => db.collection("meetings")
+};
 
 export { Meeting };

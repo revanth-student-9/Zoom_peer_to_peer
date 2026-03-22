@@ -14,7 +14,7 @@ export default function Authentication() {
     const [open, setOpen] = useState(false);
     
     const router = useNavigate();
-    const { handleRegister, handleLogin } = useContext(AuthContext);
+    const { handleRegister, handleLogin, handleGoogleLogin } = useContext(AuthContext);
 
     const handleAuth = async (e) => {
         e.preventDefault();
@@ -107,6 +107,27 @@ export default function Authentication() {
                             {formState === 0 ? "Log In" : "Create Account"}
                         </button>
                     </form>
+
+                    {formState === 0 && (
+                        <div className="googleLoginContainer">
+                            <div className="divider">
+                                <span>OR</span>
+                            </div>
+                            <button 
+                                onClick={async () => {
+                                    try {
+                                        await handleGoogleLogin();
+                                    } catch (err) {
+                                        setError(err.message);
+                                    }
+                                }} 
+                                className="googleLoginBtn"
+                            >
+                                <img src="/google-icon.png" alt="Google" className="googleIcon" />
+                                <span>Sign In with Google</span>
+                            </button>
+                        </div>
+                    )}
                 </div>
             </div>
 

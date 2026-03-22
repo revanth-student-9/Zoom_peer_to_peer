@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useRef, useState, useContext } from 'react'
 import io from "socket.io-client";
 import { Badge, IconButton, TextField } from '@mui/material';
 import { Button } from '@mui/material';
@@ -12,6 +12,7 @@ import ScreenShareIcon from '@mui/icons-material/ScreenShare';
 import StopScreenShareIcon from '@mui/icons-material/StopScreenShare'
 import ChatIcon from '@mui/icons-material/Chat'
 import server from '../environment';
+import { AuthContext } from '../contexts/AuthContext';
 
 const server_url = server;
 
@@ -60,11 +61,16 @@ export default function VideoMeetComponent() {
 
     let [videos, setVideos] = useState([])
 
-    // TODO
-    // if(isChrome() === false) {
+    let [isConnected, setIsConnected] = useState(false);
+    const dataChannelRef = useRef(null);
 
+    const { userData } = useContext(AuthContext);
 
-    // }
+    useEffect(() => {
+        if (userData && askForUsername) {
+            setUsername(userData.name || "");
+        }
+    }, [userData, askForUsername]);
 
     useEffect(() => {
         getPermissions();
@@ -128,16 +134,36 @@ export default function VideoMeetComponent() {
 
     let getUserMediaSuccess = (stream) => {
         try {
-            window.localStream.getTracks().forEach(track => track.stop())
+            if (window.localStream && window.localStream !== stream) {
+                window.localStream.getTracks().forEach(track => track.stop())
+            }
         } catch (e) { console.log(e) }
 
         window.localStream = stream
-        localVideoref.current.srcObject = stream
+        
+        if (localVideoref.current) {
+            localVideoref.current.srcObject = stream
+            console.log("STREAM:", window.localStream)
+        }
 
         for (let id in connections) {
             if (id === socketIdRef.current) continue
 
-            connections[id].addStream(window.localStream)
+            // Check if tracks already added? RTCPeerConnection.addTrack throws if track already added? 
+            // Actually it doesn't throw, but we should be careful.
+            // For now, let's assume connections are fresh or we need to add.
+            
+            // Log senders before adding
+            console.log(`SENDERS before adding to ${id}:`, connections[id].getSenders())
+
+            window.localStream.getTracks().forEach(track => {
+                // Check if track already exists in senders
+                const senders = connections[id].getSenders();
+                const trackExists = senders.some(sender => sender.track === track);
+                if (!trackExists) {
+                    connections[id].addTrack(track, window.localStream);
+                }
+            });
 
             connections[id].createOffer().then((description) => {
                 console.log(description)
@@ -163,7 +189,9 @@ export default function VideoMeetComponent() {
             localVideoref.current.srcObject = window.localStream
 
             for (let id in connections) {
-                connections[id].addStream(window.localStream)
+                window.localStream.getTracks().forEach(track => {
+                    connections[id].addTrack(track, window.localStream);
+                });
 
                 connections[id].createOffer().then((description) => {
                     connections[id].setLocalDescription(description)
@@ -178,12 +206,18 @@ export default function VideoMeetComponent() {
 
     let getUserMedia = () => {
         if ((video && videoAvailable) || (audio && audioAvailable)) {
-            navigator.mediaDevices.getUserMedia({ video: video, audio: audio })
-                .then((stream) => {
-                    window.localStream = stream;
-                    getUserMediaSuccess(stream);
-                })
-                .catch((e) => console.log(e))
+            
+            // Reuse existing stream if available (Fix for black screen)
+            if (window.localStream && window.localStream.active) {
+                console.log("Using existing localStream");
+                getUserMediaSuccess(window.localStream);
+            } else {
+                navigator.mediaDevices.getUserMedia({ video: video, audio: audio })
+                    .then((stream) => {
+                        getUserMediaSuccess(stream);
+                    })
+                    .catch((e) => console.log(e))
+            }
         } else {
             try {
                 let tracks = localVideoref.current.srcObject.getTracks()
@@ -208,7 +242,9 @@ export default function VideoMeetComponent() {
         for (let id in connections) {
             if (id === socketIdRef.current) continue
 
-            connections[id].addStream(window.localStream)
+            window.localStream.getTracks().forEach(track => {
+                connections[id].addTrack(track, window.localStream);
+            });
 
             connections[id].createOffer().then((description) => {
                 connections[id].setLocalDescription(description)
@@ -270,17 +306,20 @@ export default function VideoMeetComponent() {
             socketRef.current.emit('join-call', window.location.href)
             socketIdRef.current = socketRef.current.id
 
-            socketRef.current.on('chat-message', addMessage)
-
             socketRef.current.on('user-left', (id) => {
                 setVideos((videos) => {
                     const updatedVideos = videos.filter((video) => video.socketId !== id);
                     videoRef.current = updatedVideos;
                     return updatedVideos;
                 })
+                setIsConnected(false);
             })
 
             socketRef.current.on('user-joined', (id, clients) => {
+                console.log("A user joined. Current clients in room:", clients);
+                
+                // If there are exactly 2 users, the handshaking/signaling starts.
+                // The Owner (the first user) will now create the OFFER.
                 clients.forEach((socketListId) => {
 
                     connections[socketListId] = new RTCPeerConnection(peerConfigConnections)
@@ -291,49 +330,61 @@ export default function VideoMeetComponent() {
                         }
                     }
 
+                    connections[socketListId].ondatachannel = (event) => {
+                        const channel = event.channel;
+                        dataChannelRef.current = channel;
+
+                        channel.onopen = () => {
+                            console.log("DataChannel opened (Receiver)");
+                            setIsConnected(true);
+                        };
+
+                        channel.onmessage = (e) => {
+                            const data = JSON.parse(e.data);
+                            addMessage(data.message, data.sender);
+                        };
+
+                        channel.onclose = () => {
+                            setIsConnected(false);
+                            dataChannelRef.current = null;
+                        };
+                    };
+
                     // Wait for their video stream
-                    connections[socketListId].onaddstream = (event) => {
-                        console.log("BEFORE:", videoRef.current);
-                        console.log("FINDING ID: ", socketListId);
+                    connections[socketListId].ontrack = (event) => {
+                        console.log("ONTRACK TRIGGERED", event.streams[0]);
 
                         let videoExists = videoRef.current.find(video => video.socketId === socketListId);
 
                         if (videoExists) {
-                            console.log("FOUND EXISTING");
-
-                            // Update the stream of the existing video
                             setVideos(videos => {
                                 const updatedVideos = videos.map(video =>
-                                    video.socketId === socketListId ? { ...video, stream: event.stream } : video
+                                    video.socketId === socketListId ? { ...video, stream: event.streams[0] } : video
                                 );
                                 videoRef.current = updatedVideos;
                                 return updatedVideos;
                             });
                         } else {
-                            // Create a new video
-                            console.log("CREATING NEW");
-                        let newVideo = {
-                            socketId: socketListId,
-                            stream: event.stream,
-                            autoplay: true,
-                            playsinline: true
-                        };
-                        setVideos(videos => {
-                            const updatedVideos = [...videos, newVideo];
-                            videoRef.current = updatedVideos;
-                            return updatedVideos;
-                        });
+                            let newVideo = {
+                                socketId: socketListId,
+                                stream: event.streams[0],
+                                autoplay: true,
+                                playsinline: true
+                            };
+                            setVideos(videos => {
+                                const updatedVideos = [...videos, newVideo];
+                                videoRef.current = updatedVideos;
+                                return updatedVideos;
+                            });
                         }
                     };
 
 
                     // Add the local video stream
                     if (window.localStream !== undefined && window.localStream !== null) {
-                        connections[socketListId].addStream(window.localStream)
-                    } else {
-                        let blackSilence = (...args) => new MediaStream([black(...args), silence()])
-                        window.localStream = blackSilence()
-                        connections[socketListId].addStream(window.localStream)
+                        window.localStream.getTracks().forEach(track => {
+                            connections[socketListId].addTrack(track, window.localStream);
+                        });
                     }
                 })
 
@@ -342,8 +393,30 @@ export default function VideoMeetComponent() {
                         if (id2 === socketIdRef.current) continue
 
                         try {
-                            connections[id2].addStream(window.localStream)
-                        } catch (e) { }
+                            const chatChannel = connections[id2].createDataChannel("chat");
+                            dataChannelRef.current = chatChannel;
+
+                            chatChannel.onopen = () => {
+                                console.log("DataChannel opened (Creator)");
+                                setIsConnected(true);
+                            };
+
+                            chatChannel.onmessage = (e) => {
+                                const data = JSON.parse(e.data);
+                                addMessage(data.message, data.sender);
+                            };
+
+                            chatChannel.onclose = () => {
+                                setIsConnected(false);
+                                dataChannelRef.current = null;
+                            };
+
+                            window.localStream.getTracks().forEach(track => {
+                                connections[id2].addTrack(track, window.localStream);
+                            });
+                        } catch (e) {
+                            console.error("Error setting up data channel or adding tracks:", e);
+                        }
 
                         connections[id2].createOffer().then((description) => {
                             connections[id2].setLocalDescription(description)
@@ -418,12 +491,12 @@ export default function VideoMeetComponent() {
         setMessage(e.target.value);
     }
 
-    const addMessage = (data, sender, socketIdSender) => {
+    const addMessage = (data, sender) => {
         setMessages((prevMessages) => [
             ...prevMessages,
             { sender: sender, data: data }
         ]);
-        if (socketIdSender !== socketIdRef.current) {
+        if (sender !== username) {
             setNewMessages((prevNewMessages) => prevNewMessages + 1);
         }
     };
@@ -431,11 +504,12 @@ export default function VideoMeetComponent() {
 
 
     let sendMessage = () => {
-        console.log(socketRef.current);
-        socketRef.current.emit('chat-message', message, username)
-        setMessage("");
-
-        // this.setState({ message: "", sender: username })
+        if (dataChannelRef.current && dataChannelRef.current.readyState === "open") {
+            const messageData = JSON.stringify({ message, sender: username });
+            dataChannelRef.current.send(messageData);
+            addMessage(message, username);
+            setMessage("");
+        }
     }
 
     
@@ -507,10 +581,18 @@ export default function VideoMeetComponent() {
                                     value={message} 
                                     onChange={(e) => setMessage(e.target.value)} 
                                     id="outlined-basic" 
-                                    label="Enter Your chat" 
+                                    label={isConnected ? "Enter Your chat" : "Connecting..."}
                                     variant="outlined" 
+                                    disabled={!isConnected}
                                 />
-                                <Button className={styles.chatSendButton} variant='contained' onClick={sendMessage}>Send</Button>
+                                <Button 
+                                    className={styles.chatSendButton} 
+                                    variant='contained' 
+                                    onClick={sendMessage}
+                                    disabled={!isConnected || !message.trim()}
+                                >
+                                    Send
+                                </Button>
                             </div>
 
 
@@ -543,34 +625,63 @@ export default function VideoMeetComponent() {
                     </div>
 
 
-                    <video 
-                        className={styles.meetUserVideo} 
-                        ref={(ref) => {
-                            localVideoref.current = ref;
-                            if (ref && window.localStream) {
-                                ref.srcObject = window.localStream;
-                            }
-                        }} 
-                        autoPlay 
-                        muted>
-                    </video>
-
-                    <div className={`${styles.conferenceView} ${showModal ? styles.withChat : ''}`}>
+                    <div className={styles.conferenceView} style={videos.length > 0 ? { minWidth: '100%', minHeight: '100vh', width: '100%', height: '100vh', padding: 0, position: 'absolute', top: 0, left: 0, zIndex: 0, display: 'flex', background: 'black', alignItems: 'center', justifyContent: 'center' } : { display: 'none' }}>
                         {videos.map((video) => (
-                            <div key={video.socketId} className={styles.videoWrapper}>
+                            <div key={video.socketId} style={{ flex: 1, height: '100%', width: '100%', position: 'relative' }}>
                                 <video
                                     data-socket={video.socketId}
                                     ref={ref => {
                                         if (ref && video.stream) {
-                                            ref.srcObject = video.stream;
+                                            if (ref.srcObject !== video.stream) {
+                                                ref.srcObject = video.stream;
+                                                ref.onloadedmetadata = async () => {
+                                                    try {
+                                                        await ref.play();
+                                                    } catch (e) {
+                                                        console.error("AutoPlay Error:", e);
+                                                    }
+                                                };
+                                            }
                                         }
                                     }}
                                     autoPlay
+                                    playsInline
+                                    style={{ width: "100%", height: "100%", objectFit: "cover" }}
                                 >
                                 </video>
                             </div>
                         ))}
                     </div>
+
+                    <video 
+                        className={styles.meetUserVideo} 
+                        ref={(ref) => {
+                            localVideoref.current = ref;
+                            if (ref && window.localStream) {
+                                if (ref.srcObject !== window.localStream) {
+                                    ref.srcObject = window.localStream;
+                                    ref.onloadedmetadata = async () => {
+                                        try {
+                                            await ref.play();
+                                        } catch (e) {
+                                            console.error("Local Video AutoPlay Error:", e);
+                                        }
+                                    };
+                                }
+                            }
+                        }} 
+                        autoPlay 
+                        muted
+                        style={ videos.length > 0 
+                            ? { /* Small preview styles */ 
+                                width: "150px", height: "100px", zIndex: 25, objectFit: "cover", borderRadius: "12px", border: "2px solid rgba(255,255,255,0.2)"
+                              } 
+                            : { /* Full screen local video when alone */
+                                position: "fixed", top: 0, left: 0, bottom: 0, right: 0, width: "100%", height: "100%", zIndex: 0, objectFit: "cover", borderRadius: 0
+                              }
+                        }
+                    >
+                    </video>
 
                 </div>
 

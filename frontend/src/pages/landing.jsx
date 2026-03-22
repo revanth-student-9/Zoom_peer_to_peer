@@ -1,30 +1,23 @@
-import React, { useState } from 'react';
+import React, { useState, useContext } from 'react';
 import Tilt from 'react-parallax-tilt';
 import { Link, useNavigate } from 'react-router-dom';
+import { AuthContext } from '../contexts/AuthContext';
 import './landingAuth.css';
 
 export default function LandingPage() {
     const router = useNavigate();
-    const [isJoining, setIsJoining] = useState(false);
+    const { userData, handleLogout } = useContext(AuthContext);
 
-    const handleJoinGuest = () => {
-        setIsJoining(true);
-        // Add a 2-second transition animation before routing
-        setTimeout(() => {
-            router("/aljk23");
-        }, 2000);
+    const handleGetStarted = () => {
+        if (userData) {
+            router("/webrtc");
+        } else {
+            router("/auth");
+        }
     };
 
     return (
         <div className='ultraDarkTheme'>
-            {/* Transition Overlay */}
-            <div className={`transitionOverlay ${isJoining ? 'active' : ''}`}>
-                <div className='transitionContent'>
-                    <div className='spinner'></div>
-                    <div className='transitionText'>Preparing <span>Secure Room</span>...</div>
-                </div>
-            </div>
-
             <div className='meshBackground'></div>
             
             <nav className='navContainer'>
@@ -32,11 +25,25 @@ export default function LandingPage() {
                     Peer<span>Stream</span>
                 </div>
                 <div className='navLinks'>
-                    <span className='navLink' onClick={handleJoinGuest}>Join as Guest</span>
-                    <span className='navLink' onClick={() => router("/auth")}>Register</span>
-                    <button className='neonButton' onClick={() => router("/auth")}>
-                        Login
-                    </button>
+                    {!userData ? (
+                        <>
+                            <span className='navLink' onClick={() => router("/auth")}>Register</span>
+                            <button className='neonButton' onClick={() => router("/auth")}>
+                                Login
+                            </button>
+                        </>
+                    ) : (
+                        <div className='userProfileNav'>
+                            <img src={userData.photoURL || "/default-avatar.png"} alt="Profile" className='navProfilePic' />
+                            <span className='userNameNav'>{userData.name}</span>
+                            <button className='neonButton synthButton meetingBtn' onClick={() => router("/webrtc")}>
+                                Meeting
+                            </button>
+                            <button className='neonButton synthButton logoutBtn' onClick={handleLogout}>
+                                Logout
+                            </button>
+                        </div>
+                    )}
                 </div>
             </nav>
 
@@ -60,8 +67,8 @@ export default function LandingPage() {
                         </p>
                         
                         <div className='buttonContainer floatingButtons'>
-                            <Link to="/auth" className='ctaButton synthCta'>Get Started</Link>
-                            <button className='secondaryButton synthSecondary' onClick={handleJoinGuest}>Explore as Guest</button>
+                            <button onClick={handleGetStarted} className='ctaButton synthCta'>Get Started</button>
+                            <button onClick={() => router(userData ? "/join-meeting" : "/auth")} className='secondaryButton synthSecondary'>Join Meeting</button>
                         </div>
                     </div>
                 </Tilt>
